@@ -6,8 +6,7 @@ package ui.main;
 
 import com.formdev.flatlaf.FlatDarkLaf;
 import ui.panels.*;
-
-import net.miginfocom.swing.MigLayout;
+import ui.login.Login;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,6 +18,7 @@ import java.awt.*;
 public class Dashboard extends JFrame {
     private JPanel contentPanel;
     private CardLayout cardLayout;
+    private Header header;
     
     
     public Dashboard() {
@@ -27,122 +27,90 @@ public class Dashboard extends JFrame {
     }
     
     private void initUI() {
-        setTitle("Royalty App");
-        setSize(1459, 850);
+        setTitle("Royalty Management System");
+
+        setSize(1500,900);
         setLocationRelativeTo(null);
+
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        add(new Sidebar(this), BorderLayout.WEST);
+        JPanel centerPanel = new JPanel(new BorderLayout());
+
+        header = new Header();
         
-        JPanel root = new JPanel(new BorderLayout());
-        
-         root.add(createSideBar(), BorderLayout.WEST);
-         root.add(createContent(), BorderLayout.CENTER);
-    
-        
-        setContentPane(root);
-        
-    }
-    
-    private JPanel createSideBar() {
-        JPanel panel = new JPanel();
-        
-        panel.setPreferredSize(new Dimension(240, 0));
-        panel.setBackground(new Color(20, 20, 20));
-        
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        
-        JLabel title = new JLabel("Royalty App");
-        title.setForeground(Color.WHITE);
-        title.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        title.setBorder(BorderFactory.createEmptyBorder(25, 20, 25, 20));
-        
-        //Master
-        panel.add(sectionLabel("MASTER DATA"));
-        panel.add(menuButton("Master Composer", "composer"));
-        panel.add(menuButton("Master Akun", "account"));
-        panel.add(menuButton("Data Kontrak", "contract"));
-        panel.add(menuButton("Asset Lagu", "asset"));
-        
-        //Transaksi
-        panel.add(sectionLabel("TRANKSAKSI"));
-        panel.add(menuButton("Pencairan Dana", "pencairan"));
-        panel.add(menuButton("Kalkulator Royalty", "kalkulator"));
-        
-        //Report
-        panel.add(sectionLabel("LAPORAN"));
-        panel.add(menuButton("Invoice Royalty", "invoice"));
-        panel.add(menuButton("Dwonload Detail", "dwonload"));
-        panel.add(menuButton("Input Report", "report"));
-        
-        return panel;
-    }
-    
-    //Section Label
-    private JLabel sectionLabel(String text) {
-        JLabel label = new JLabel(text);
-        
-        label.setForeground(new Color(120, 120, 120, 120));
-        
-        label.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 10));
-        
-        return label;
-    }
-    
-    //Menu Button
-    private JPanel menuButton(String title, String panelName) {
-        JPanel btn = new JPanel(new BorderLayout());
-        
-        btn.setMaximumSize(new Dimension(220, 45));
-        btn.setBackground(new Color(20, 20, 20));
-        
-        JLabel label = new JLabel(title);
-        label.setForeground(Color.LIGHT_GRAY);
-        label.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        label.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 10));
-        
-        btn.add(label);
-        
-        //Hover
-        btn.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent e)
-                {
-                    btn.setBackground(new Color(40, 40, 40));
-                }
-            
-            public void mouseExited(java.awt.event.MouseEvent e) 
-                {
-                    btn.setBackground(new Color(20, 20, 20));
-                }
-            public void mouseClicked(java.awt.event.MouseEvent e) 
-                {
-                    cardLayout.show(contentPanel, panelName);
-                }     
-            }
-        );
-    return btn;
+        centerPanel.add(header, BorderLayout.NORTH);
+        centerPanel.add(createContent(), BorderLayout.CENTER);
+        add(centerPanel, BorderLayout.CENTER);
+
+        showPanel("dashboard");
     }
     
     //Content
     private JPanel createContent() {
         cardLayout = new CardLayout();
         contentPanel = new JPanel(cardLayout);
+        contentPanel.setBackground(new Color(30,30,30));
+
         
-        contentPanel.setBackground(new Color(30, 30, 30));
+        registerPanels();
+
+        return contentPanel;
+    }
         
+
+    private void registerPanels() {
     //Register panel
+        contentPanel.add(new DashboardPanel(), "dashboard");
+        contentPanel.add(new ComposerPanels(), "composer");
         contentPanel.add(new AccountPanel(), "account");
-        contentPanel.add(new ReportInputPanel(), "panel");
-        contentPanel.add(new AssetPanel(), "asset");
         contentPanel.add(new ContractPanel(), "contract");
+        contentPanel.add(new AssetPanel(), "asset");
+        contentPanel.add(new ReportInputPanel(), "report");
         contentPanel.add(new PencairanPanel(), "pencairan");
         contentPanel.add(new KalkulatorPanel(), "kalkulator");
         contentPanel.add(new InvoicePanel(), "invoice");
         contentPanel.add(new DwonloadPanel(), "dwonload");
-        contentPanel.add(new ComposerReportPanel(), "composerReport");
-        contentPanel.add(new AccountReportPanel(), "accountReport");
 
-        return contentPanel;
+        
     }
     
+    public void showPanel(String name) {
+        
+        cardLayout.show(contentPanel, name);
+
+        updateHeader(name);
+        
+
+    
+    }
+    private void updateHeader(String name) {
+    
+    switch(name) {
+        case "dashboard" : header.setPageTitle("Dashboard", "Royalty Management Overview");
+            break;
+        case "composer" : header.setPageTitle("Master Composer", "Manage composer data");
+            break;
+        case "account" : header.setPageTitle( "Master Account", "Manage account information");
+            break;
+        case "contract" : header.setPageTitle("Data Contract", "Composer contract management");
+            break;
+        case "asset" : header.setPageTitle("Asset Lagu", "Manage music assets");
+            break;
+        case "report" : header.setPageTitle("Input Report", "Royalty report input");
+            break;
+        case "pencairan" : header.setPageTitle("Pencairan Dana", "Pencairan Dana");
+            break;
+        case "kalkulator" : header.setPageTitle("Royalty Calculator", "kalkulator");
+            break;
+        case "dwonload" : header.setPageTitle("Dwonload", "Dwonload Report");
+            break;
+        case "invoice" :header.setPageTitle("Invoice Royalty", "Generate royalty invoice");
+            break;
+        }
+    }
+
     public static void main(String[] args) {
         
         FlatDarkLaf.setup();
@@ -152,6 +120,7 @@ public class Dashboard extends JFrame {
         
         SwingUtilities.invokeLater(() -> {
             new Dashboard().setVisible(true);
+//            new Login().setVisible(true);
         });
       
     }

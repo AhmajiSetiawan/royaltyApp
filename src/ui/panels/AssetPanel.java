@@ -4,15 +4,23 @@
  */
 package ui.panels;
 
-
 import config.DBHelper;
+
+import dao.AssetDao;
+import dao.ComposerDao;
+import dao.ContractDao;
+import model.Asset;
+import model.Composer;
+import model.Contract;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.sql.*;
+import java.time.LocalDate;
+import java.util.List;
+
 /**
  *
  * @author AhmajiST
@@ -25,37 +33,35 @@ public class AssetPanel extends JPanel {
     private JComboBox<String> cbComposer;
     private JComboBox<String> cbContract;
 
-    private JTextField txtSongTitle;
+    private JTextField txtJudulLagu;
     private JTextField txtGenre;
     private JTextField txtPlatform;
-    private JTextField txtReleaseDate;
+    private JTextField txtTanggalRelease;
     private JTextField txtSearch;
 
     private JComboBox<String> cbStatus;
 
-    private JLabel lblTotal;
-    private JLabel lblActive;
-    private JLabel lblSpotify;
+    private JLabel labelTotal;
+    private JLabel labelAktif;
+    private JLabel labelNonAktif;
 
     private int selectedId = -1;
-
+    
+    
+    private AssetDao assetDao = new AssetDao();
+    private ComposerDao composerDao = new ComposerDao();
+    private ContractDao contractDao = new ContractDao();
     
      public AssetPanel(){
 
         initUI();
-
         loadComposer();
-
         loadContract();
-
-        loadAssets();
-
-        loadStatistics();
+        loadAsset();
+        loadStatistic();
     }
 
-    // =========================================
-    // INIT UI
-    // =========================================
+     //Init UI
     private void initUI(){
 
         setBackground(new Color(30,30,30));
@@ -73,172 +79,131 @@ public class AssetPanel extends JPanel {
         add(createTablePanel(), "grow");
     }
 
-    // =========================================
-    // CARDS
-    // =========================================
+   //Panel cards
     private JPanel createCards(){
 
-        JPanel p = new JPanel(
-                new GridLayout(1,3,15,15)
-        );
+        JPanel panel = new JPanel(new GridLayout(1,3,15,15));
 
-        p.setOpaque(false);
+        panel.setOpaque(false);
 
-        lblTotal = createCardLabel();
-        lblActive = createCardLabel();
-        lblSpotify = createCardLabel();
+        labelTotal = createCardLabel();
+        labelAktif = createCardLabel();
+        labelNonAktif = createCardLabel();
 
-        p.add(card("Total Asset", lblTotal));
-        p.add(card("Active Asset", lblActive));
-        p.add(card("Spotify Asset", lblSpotify));
+        panel.add(card("Total Asset", labelTotal));
+        panel.add(card("Asset Aktif", labelAktif));
+        panel.add(card("Asset Non Aktif", labelNonAktif));
 
-        return p;
+        return panel;
     }
-
+    
+    //Label card
     private JLabel createCardLabel(){
 
-        JLabel l = new JLabel("0");
+        JLabel label = new JLabel("0");
+        
+        label.setForeground(Color.WHITE);
+        label.setFont(new Font("Segoe UI", Font.BOLD,26));
 
-        l.setForeground(Color.WHITE);
-
-        l.setFont(
-                new Font("Segoe UI", Font.BOLD,26)
-        );
-
-        return l;
+        return label;
     }
 
-    private JPanel card(
-            String title,
-            JLabel value
-    ){
+    //JPanel Card Title
+    private JPanel card(String title, JLabel value){
 
-        JPanel p = new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout());
 
-        p.setBackground(new Color(42,42,42));
+        panel.setBackground(new Color(42,42,42));
+        panel.setBorder(BorderFactory.createEmptyBorder(15,15,15,15));
+        JLabel labelTitle = new JLabel(title);
 
-        p.setBorder(
-                BorderFactory.createEmptyBorder(
-                        15,15,15,15
-                )
-        );
+        labelTitle.setForeground(Color.GRAY);
+        panel.add(labelTitle, BorderLayout.NORTH);
+        panel.add(value, BorderLayout.CENTER);
 
-        JLabel t = new JLabel(title);
-
-        t.setForeground(Color.GRAY);
-
-        p.add(t, BorderLayout.NORTH);
-
-        p.add(value, BorderLayout.CENTER);
-
-        return p;
+        return panel;
     }
 
-    // =========================================
-    // TOP PANEL
-    // =========================================
+    //JPanel TOP
     private JPanel createTopPanel(){
 
-        JPanel p = new JPanel(new MigLayout("fillx","[grow][350!]", "[]"));
+        JPanel panel = new JPanel(new MigLayout("fillx, insets 0","[grow, fill]10[pref!]","[]"));
+        panel.setOpaque(false);
+        panel.add(createFormPanel(), "grow");
+        panel.add(createSearchPanel(), "growy");
 
-        p.setOpaque(false);
-
-        p.add(createFormPanel(), "grow");
-
-        p.add(createSearchPanel(), "growy");
-
-        return p;
+        return panel;
     }
 
-    // =========================================
-    // FORM PANEL
-    // =========================================
+    //Form Panel
     private JPanel createFormPanel(){
 
-        JPanel p = new JPanel(new MigLayout("wrap 2, fillx","[130!][grow]", "[]"));
+        JPanel panel = new JPanel(new MigLayout("wrap 2, fillx","[130!][grow]", "[]"));
 
-        p.setBackground(new Color(42,42,42));
+        panel.setBackground(new Color(42,42,42));
 
-        p.setBorder(BorderFactory.createTitledBorder("Master Asset"));
+        panel.setBorder(BorderFactory.createTitledBorder("Master Asset"));
 
         cbComposer = new JComboBox<>();
         cbContract = new JComboBox<>();
 
-        txtSongTitle = new JTextField();
+        txtJudulLagu = new JTextField();
         txtGenre = new JTextField();
         txtPlatform = new JTextField();
-        txtReleaseDate = new JTextField();
+        txtTanggalRelease = new JTextField();
 
-        cbStatus = new JComboBox<>(
-                new String[]{
-                        "Active",
-                        "Inactive"
-                }
-        );
+        cbStatus = new JComboBox<>(new String[]{"Active", "Inactive"});
+        
+        panel.add(new JLabel("Composer"));
+        panel.add(cbComposer, "growx");
 
-        p.add(new JLabel("Composer"));
-        p.add(cbComposer, "growx");
+        panel.add(new JLabel("Contract"));
+        panel.add(cbContract, "growx");
 
-        p.add(new JLabel("Contract"));
-        p.add(cbContract, "growx");
+        panel.add(new JLabel("Song Title"));
+        panel.add(txtJudulLagu, "growx");
 
-        p.add(new JLabel("Song Title"));
-        p.add(txtSongTitle, "growx");
+        panel.add(new JLabel("Genre"));
+        panel.add(txtGenre, "growx");
 
-        p.add(new JLabel("Genre"));
-        p.add(txtGenre, "growx");
+        panel.add(new JLabel("Platform"));
+        panel.add(txtPlatform, "growx");
 
-        p.add(new JLabel("Platform"));
-        p.add(txtPlatform, "growx");
+        panel.add(new JLabel("Release Date"));
+        panel.add(txtTanggalRelease, "growx");
 
-        p.add(new JLabel("Release Date"));
-        p.add(txtReleaseDate, "growx");
+        panel.add(new JLabel("Status"));
+        panel.add(cbStatus, "growx");
 
-        p.add(new JLabel("Status"));
-        p.add(cbStatus, "growx");
-
-        JButton btnSave = new JButton("Save");
-        JButton btnUpdate = new JButton("Update");
-        JButton btnDelete = new JButton("Delete");
-        JButton btnClear = new JButton("Clear");
+        JButton btnSave = createButton("Simpan", new Color(0,120,215));
+        JButton btnUpdate = createButton("Ubah", new Color(255,140,0));
+        JButton btnDelete = createButton("Delete", new Color(220,53,69));
+        JButton btnClear = createButton("Clear", new Color(0,100,0));
 
         btnSave.addActionListener(e -> saveAsset());
-
         btnUpdate.addActionListener(e -> updateAsset());
-
         btnDelete.addActionListener(e -> deleteAsset());
-
         btnClear.addActionListener(e -> clearForm());
 
-        p.add(btnSave, "split 4, growx");
-        p.add(btnUpdate, "growx");
-        p.add(btnDelete, "growx");
-        p.add(btnClear, "growx");
+        panel.add(btnSave, "split 4, growx");
+        panel.add(btnUpdate, "growx");
+        panel.add(btnDelete, "growx");
+        panel.add(btnClear, "growx");
 
-        return p;
+        return panel;
     }
 
-    // =========================================
-    // SEARCH PANEL
-    // =========================================
+    //Search Panel
     private JPanel createSearchPanel(){
 
-        JPanel p = new JPanel(
-                new MigLayout("wrap 1, fill")
-        );
+        JPanel panel = new JPanel(new MigLayout("wrap 1, fill"));
 
-        p.setBackground(new Color(42,42,42));
-
-        p.setBorder(
-                BorderFactory.createTitledBorder(
-                        "Search Asset"
-                )
-        );
+        panel.setBackground(new Color(42,42,42));
+        panel.setBorder(BorderFactory.createTitledBorder("Pencarian"));
 
         txtSearch = new JTextField();
 
-        txtSearch.addKeyListener(
-                new java.awt.event.KeyAdapter(){
+        txtSearch.addKeyListener(new java.awt.event.KeyAdapter(){
 
                     public void keyReleased(
                             java.awt.event.KeyEvent e
@@ -248,16 +213,13 @@ public class AssetPanel extends JPanel {
                 }
         );
 
-        p.add(new JLabel("Search Song"));
+        panel.add(new JLabel("Search Asset"));
+        panel.add(txtSearch, "growx");
 
-        p.add(txtSearch, "growx");
-
-        return p;
+        return panel;
     }
 
-    // =========================================
-    // TABLE
-    // =========================================
+    //Table panel
     private JScrollPane createTablePanel(){
 
         model = new DefaultTableModel(
@@ -275,8 +237,14 @@ public class AssetPanel extends JPanel {
 
         table = new JTable(model);
 
-        table.setRowHeight(30);
-
+        table.setRowHeight(32);
+        table.setShowGrid(false);
+        table.setIntercellSpacing(new Dimension(0,0));
+        table.setBackground(new Color(35,35,35));
+        table.setForeground(Color.WHITE);
+        table.getTableHeader().setBackground(new Color(45,45,45));
+        table.getTableHeader().setForeground(Color.WHITE);
+        
         table.setDefaultRenderer(
                 Object.class,
                 new DefaultTableCellRenderer(){
@@ -291,7 +259,7 @@ public class AssetPanel extends JPanel {
                             int column
                     ){
 
-                        Component c =
+                        Component compo =
                                 super.getTableCellRendererComponent(
                                         table,
                                         value,
@@ -300,16 +268,16 @@ public class AssetPanel extends JPanel {
                                         row,
                                         column
                                 );
+                        
+                        
+                         if(!isSelected) {
 
-                        c.setBackground(
-                                row % 2 == 0
-                                        ? new Color(45,45,45)
-                                        : new Color(35,35,35)
-                        );
+                           compo.setBackground(row % 2 == 0 ? new Color(45,45,45) : new Color(35,35,35));
+                        }
 
-                        c.setForeground(Color.WHITE);
+                        compo.setForeground(Color.WHITE);
 
-                        return c;
+                        return compo;
                     }
                 }
         );
@@ -321,421 +289,257 @@ public class AssetPanel extends JPanel {
 
                     if(row >= 0){
 
-                        selectedId = Integer.parseInt(
-                                model.getValueAt(row,0).toString()
-                        );
-
-                        cbComposer.setSelectedItem(
-                                model.getValueAt(row,1).toString()
-                        );
-
-                        cbContract.setSelectedItem(
-                                model.getValueAt(row,2).toString()
-                        );
-
-                        txtSongTitle.setText(
-                                model.getValueAt(row,3).toString()
-                        );
-
-                        txtGenre.setText(
-                                model.getValueAt(row,4).toString()
-                        );
-
-                        txtPlatform.setText(
-                                model.getValueAt(row,5).toString()
-                        );
-
-                        txtReleaseDate.setText(
-                                model.getValueAt(row,6).toString()
-                        );
-
-                        cbStatus.setSelectedItem(
-                                model.getValueAt(row,7).toString()
-                        );
+                        selectedId = Integer.parseInt(model.getValueAt(row,0).toString());
+                        cbComposer.setSelectedItem(model.getValueAt(row,1).toString());
+                        cbContract.setSelectedItem(model.getValueAt(row,2).toString());
+                        txtJudulLagu.setText(model.getValueAt(row,3).toString());
+                        txtGenre.setText(model.getValueAt(row,4).toString());
+                        txtPlatform.setText(model.getValueAt(row,5).toString());
+                        txtTanggalRelease.setText(model.getValueAt(row,6).toString());
+                        cbStatus.setSelectedItem(model.getValueAt(row,7).toString());
                     }
                 });
 
         return new JScrollPane(table);
     }
 
-    // =========================================
-    // LOAD COMPOSER
-    // =========================================
-    private void loadComposer(){
-
-        try(Connection c = DBHelper.connect()){
-
-            ResultSet rs = c.createStatement()
-                    .executeQuery(
-                            "SELECT name FROM composer"
-                    );
-
-            while(rs.next()){
-
-                cbComposer.addItem(
-                        rs.getString("name")
-                );
-            }
-
-        }catch(Exception e){
-            e.printStackTrace();
-        }
+    //createLabel
+    private JLabel createLabel(String text) {
+        
+        JLabel label = new JLabel(text);
+        label.setForeground(Color.WHITE);
+        return label;
     }
 
-    // =========================================
-    // LOAD CONTRACT
-    // =========================================
-    private void loadContract(){
+    //createButton
+    private JButton createButton(String text, Color color) {
 
-        try(Connection c = DBHelper.connect()){
+        JButton button =new JButton(text);
 
-            ResultSet rs = c.createStatement().executeQuery("SELECT kode_contract FROM contracts");
+        button.setBackground(color);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setCursor(new Cursor( Cursor.HAND_CURSOR));
 
-            while(rs.next()){
+        return button;
+    }
+    
+    //Load Composer
+    private void loadComposer() {
 
-                cbContract.addItem(rs.getString("kode_contract"));
-            }
+        cbComposer.removeAllItems();
 
-        }catch(Exception e){
-            e.printStackTrace();
+        List<Composer> list = composerDao.getAll();
+
+        for(Composer composer : list) {
+
+            cbComposer.addItem(composer.getName());
         }
     }
+    
+    //Load Contract
+     private void loadContract() {
 
-    // =========================================
-    // SAVE
-    // =========================================
-    private void saveAsset(){
+        cbContract.removeAllItems();
 
-        try(Connection c = DBHelper.connect()){
+        List<Contract> list = contractDao.getAll();
 
-            // composer id
-            PreparedStatement psComposer =
-                    c.prepareStatement(
-                            "SELECT id FROM composer WHERE name=?"
-                    );
+        for(Contract contract : list) {
 
-            psComposer.setString(
-                    1,
-                    cbComposer.getSelectedItem().toString()
-            );
+            cbContract.addItem(contract.getKodeContract());
+        }
+    }
+    
+    //save
+     private void saveAsset() {
 
-            ResultSet rsComposer =
-                    psComposer.executeQuery();
+        Asset asset = new Asset();
+        Composer composer =  new Composer();
+        Contract contract = new Contract();
+        
+        int composerId = composerDao.getIdByName(cbComposer.getSelectedItem().toString());
+        int contractId = contractDao.getByKode(cbContract.getSelectedItem().toString()).getId();
 
-            int composerId = 0;
+        composer.setId(composerId);
+        contract.setId(contractId);
+        asset.setJudulLagu(txtJudulLagu.getText());
+        asset.setGenre(txtGenre.getText());
+        asset.setPlatform(txtPlatform.getText());
+        asset.setTanggalRelease(LocalDate.parse(txtTanggalRelease.getText()));
+        asset.setStatus(cbStatus.getSelectedItem().toString());
 
-            if(rsComposer.next()){
-                composerId = rsComposer.getInt("id");
-            }
+        if(assetDao.insert(asset)) {
 
-            // contract id
-            PreparedStatement psContract =
-                    c.prepareStatement(
-                            "SELECT id FROM contracts WHERE kode_contract=?"
-                    );
+            JOptionPane.showMessageDialog(this,"Asset berhasil disimpan");
 
-            psContract.setString(
-                    1,
-                    cbContract.getSelectedItem().toString()
-            );
-
-            ResultSet rsContract =
-                    psContract.executeQuery();
-
-            int contractId = 0;
-
-            if(rsContract.next()){
-                contractId = rsContract.getInt("id");
-            }
-
-            PreparedStatement ps = c.prepareStatement("INSERT INTO assets(composer_id, contract_id, judul_lagu, genre, platform, tanggal_release, status) VALUES (?,?,?,?,?,?,?)"
-            );
-
-            ps.setInt(1, composerId);
-            ps.setInt(2, contractId);
-
-            ps.setString(3, txtSongTitle.getText());
-            ps.setString(4, txtGenre.getText());
-            ps.setString(5, txtPlatform.getText());
-            ps.setString(6, txtReleaseDate.getText());
-
-            ps.setString(
-                    7,
-                    cbStatus.getSelectedItem().toString()
-            );
-
-            ps.executeUpdate();
-
-            loadAssets();
-
-            loadStatistics();
-
+            loadAsset();
+            loadStatistic();
             clearForm();
-
-        }catch(Exception e){
-            e.printStackTrace();
         }
     }
+     
+     //Update Asset
+     private void updateAsset() {
 
-    // =========================================
-    // UPDATE
-    // =========================================
-    private void updateAsset(){
+        if(selectedId == -1) {
 
-        if(selectedId == -1){
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Pilih data yang ingin di ubah..!"
-            );
+            JOptionPane.showMessageDialog(this, "Pilih asset terlebih dahulu");
 
             return;
         }
 
-        try(Connection c = DBHelper.connect()){
+        Asset asset = new Asset();
+        Composer composer =  new Composer();
+        Contract contract = new Contract();
 
-            PreparedStatement psComposer =
-                    c.prepareStatement(
-                            "SELECT id FROM composer WHERE name=?"
-                    );
+        asset.setId(selectedId);
 
-            psComposer.setString(
-                    1,
-                    cbComposer.getSelectedItem().toString()
-            );
+        int composerId = composerDao.getIdByName(cbComposer.getSelectedItem().toString());
+        int contractId = contractDao.getByKode(cbContract.getSelectedItem().toString()).getId();
 
-            ResultSet rsComposer =
-                    psComposer.executeQuery();
+        asset.setComposer(composer);
+        asset.setContract(contract);
+        asset.setJudulLagu(txtJudulLagu.getText());
 
-            int composerId = 0;
+        asset.setGenre(txtGenre.getText());
+        asset.setPlatform(txtPlatform.getText());
+        asset.setTanggalRelease(LocalDate.parse(txtTanggalRelease.getText()));
 
-            if(rsComposer.next()){
-                composerId = rsComposer.getInt("id");
-            }
+        asset.setStatus(cbStatus.getSelectedItem().toString());
 
-            PreparedStatement psContract =
-                    c.prepareStatement(
-                            "SELECT id FROM contracts WHERE kode_kontrak=?"
-                    );
+        if(assetDao.update(asset)) {
 
-            psContract.setString(
-                    1,
-                    cbContract.getSelectedItem().toString()
-            );
+            JOptionPane.showMessageDialog(this,"Asset berhasil diupdate");
 
-            ResultSet rsContract =
-                    psContract.executeQuery();
-
-            int contractId = 0;
-
-            if(rsContract.next()){
-                contractId = rsContract.getInt("id");
-            }
-
-            PreparedStatement ps = c.prepareStatement(
-                    "UPDATE assets SET composer_id=?, contract_id=?, judul_lagu=?, genre=?, platform=?, tanggal_release=?, status=? WHERE id=?"
-            );
-
-            ps.setInt(1, composerId);
-            ps.setInt(2, contractId);
-
-            ps.setString(3, txtSongTitle.getText());
-            ps.setString(4, txtGenre.getText());
-            ps.setString(5, txtPlatform.getText());
-            ps.setString(6, txtReleaseDate.getText());
-
-            ps.setString(
-                    7,
-                    cbStatus.getSelectedItem().toString()
-            );
-
-            ps.setInt(8, selectedId);
-
-            ps.executeUpdate();
-
-            loadAssets();
-
-            loadStatistics();
-
+            loadAsset();
+            loadStatistic();
             clearForm();
-
-        }catch(Exception e){
-            e.printStackTrace();
         }
     }
+     
 
-    // =========================================
-    // DELETE
-    // =========================================
-    private void deleteAsset(){
+   //Delete
+     private void deleteAsset() {
 
-        if(selectedId == -1){
+        if(selectedId == -1) {
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Pilih data yang ingin anda hapus!"
-            );
+            JOptionPane.showMessageDialog(this, "Pilih asset terlebih dahulu");
 
             return;
         }
 
-        try(Connection c = DBHelper.connect()){
+        int confirm = JOptionPane.showConfirmDialog(this, "Yakin ingin menghapus?", "Konfirmasi",
+                        JOptionPane.YES_NO_OPTION);
 
-            PreparedStatement ps = c.prepareStatement(
-                    "DELETE FROM assets WHERE id=?"
-            );
+        if(confirm == JOptionPane.YES_OPTION) {
 
-            ps.setInt(1, selectedId);
+            if(assetDao.delete(selectedId)) {
 
-            ps.executeUpdate();
+                JOptionPane.showMessageDialog(this, "Asset berhasil dihapus");
 
-            loadAssets();
-
-            loadStatistics();
-
-            clearForm();
-
-        }catch(Exception e){
-            e.printStackTrace();
+                loadAsset();
+                loadStatistic();
+                clearForm();
+            }
         }
     }
 
-    // =========================================
-    // CLEAR
-    // =========================================
+    //Clear from
     private void clearForm(){
 
-        txtSongTitle.setText("");
+        txtJudulLagu.setText("");
         txtGenre.setText("");
         txtPlatform.setText("");
-        txtReleaseDate.setText("");
-
+        txtTanggalRelease.setText("");
         cbStatus.setSelectedIndex(0);
-
         selectedId = -1;
+
+        table.clearSelection();
     }
 
-    // =========================================
-    // LOAD DATA
-    // =========================================
-    private void loadAssets(){
+    //Load Asset
+    private void loadAsset(){
 
-        try(Connection c = DBHelper.connect()){
+       model.setRowCount(0);
 
-            model.setRowCount(0);
+        List<Asset> list = assetDao.getAll();
 
-            ResultSet rs = c.createStatement()
-                    .executeQuery(
-                            "SELECT assets.id, composer.name, contracts.kode_contract, judul_lagu, genre, platform, tanggal_release, assets.status " +
-                                    "FROM assets " +
-                                    "JOIN composer ON composer.id = assets.composer_id " +
-                                    "JOIN contracts ON contracts.id = assets.contract_id"
-                    );
+        for(Asset asset : list) {
 
-            while(rs.next()){
+            String composerName = composerDao.getNameById(asset.getComposer().getId());
+            String contractName = contractDao.getById(asset.getContract().getId().getKodeContract();
 
-                model.addRow(new Object[]{
-                        rs.getInt(1),
-                        rs.getString(2),
-                        rs.getString(3),
-                        rs.getString(4),
-                        rs.getString(5),
-                        rs.getString(6),
-                        rs.getString(7),
-                        rs.getString(8)
-                });
-            }
+            model.addRow(new Object[]{
 
-        }catch(Exception e){
-            e.printStackTrace();
+                    asset.getAssetId(),
+
+                    composerName,
+
+                    contractName,
+
+                    asset.getJudulLagu(),
+
+                    asset.getGenre(),
+
+                    asset.getPlatform(),
+
+                    asset.getTanggalRelease(),
+
+                    asset.getStatus()
+            });
         }
     }
 
-    // =========================================
-    // SEARCH
-    // =========================================
+    //Search Asset
     private void searchAsset(){
 
-        try(Connection c = DBHelper.connect()){
+        model.setRowCount(0);
 
-            model.setRowCount(0);
+        List<Asset> list = assetDao.search(txtSearch.getText() );
 
-            PreparedStatement ps = c.prepareStatement(
-                    "SELECT assets.id, composer.name, contracts.kode_contract, judul_lagu, genre, platform, tanggal_release, assets.status " +
-                            "FROM assets " +
-                            "JOIN composer ON composer.id = assets.composer_id " +
-                            "JOIN contracts ON contracts.id = assets.contract_id " +
-                            "WHERE judul_lagu LIKE ?"
-            );
+        for(Asset asset : list) {
 
-            ps.setString(
-                    1,
-                    "%" + txtSearch.getText() + "%"
-            );
+            String composerName = composerDao.getNameById(asset.getComposer().getId());
+            String contractName = contractDao.getById(asset.getContract().getId().getKodeContract());
 
-            ResultSet rs = ps.executeQuery();
+            model.addRow(new Object[]{
 
-            while(rs.next()){
+                    asset.getAssetId(),
 
-                model.addRow(new Object[]{
-                        rs.getInt(1),
-                        rs.getString(2),
-                        rs.getString(3),
-                        rs.getString(4),
-                        rs.getString(5),
-                        rs.getString(6),
-                        rs.getString(7),
-                        rs.getString(8)
-                });
-            }
-
-        }catch(Exception e){
-            e.printStackTrace();
+                    composerName,
+                    contractName,
+                    asset.getJudulLagu(),
+                    asset.getGenre(),
+                    asset.getPlatform(),
+                    asset.getTanggalRelease(),
+                    asset.getStatus()
+            });
         }
     }
 
-    // =========================================
-    // STATISTICS
-    // =========================================
-    private void loadStatistics(){
+    //Load Statistic
+    private void loadStatistic(){
 
-        try(Connection c = DBHelper.connect()){
+        List<Asset> list =assetDao.getAll();
 
-            ResultSet rsTotal = c.createStatement()
-                    .executeQuery(
-                            "SELECT COUNT(*) as total FROM assets"
-                    );
+        int total = list.size();
+        int aktif = 0;
+        int nonAktif = 0;
 
-            if(rsTotal.next()){
-                lblTotal.setText(
-                        rsTotal.getString("total")
-                );
+        for(Asset asset : list) {
+
+            if(asset.getStatus().equalsIgnoreCase("Aktif")) {
+                aktif++;
             }
 
-            ResultSet rsActive = c.createStatement()
-                    .executeQuery(
-                            "SELECT COUNT(*) as total FROM assets WHERE status='Active'"
-                    );
-
-            if(rsActive.next()){
-                lblActive.setText(
-                        rsActive.getString("total")
-                );
+            if(asset.getStatus().equalsIgnoreCase("Non Aktif")) {
+                nonAktif++;
             }
-
-            ResultSet rsSpotify = c.createStatement()
-                    .executeQuery(
-                            "SELECT COUNT(*) as total FROM assets WHERE platform='Spotify'"
-                    );
-
-            if(rsSpotify.next()){
-                lblSpotify.setText(
-                        rsSpotify.getString("total")
-                );
-            }
-
-        }catch(Exception e){
-            e.printStackTrace();
         }
+
+        labelTotal.setText(String.valueOf(total));
+        labelAktif.setText(String.valueOf(aktif));
+        labelNonAktif.setText(String.valueOf(nonAktif));
     }
 }

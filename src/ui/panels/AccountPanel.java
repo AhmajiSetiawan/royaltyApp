@@ -1,13 +1,14 @@
 package ui.panels;
 
-import config.DBHelper;
+import dao.AccountDAO;
+import model.User;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import java.awt.*;
-import javax.swing.table.DefaultTableModel;
+import java.util.List;
 import javax.swing.table.DefaultTableCellRenderer;
-import java.sql.*;
+import javax.swing.table.DefaultTableModel;
 
 public class AccountPanel extends JPanel {
 
@@ -27,6 +28,9 @@ public class AccountPanel extends JPanel {
     private JLabel labelAdmin;
 
     private int selectedId = -1;
+
+    // DAO
+    private AccountDAO accountDAO = new AccountDAO();
 
     public AccountPanel() {
 
@@ -102,9 +106,7 @@ public class AccountPanel extends JPanel {
     // TOP PANEL
     private JPanel createTopPanel() {
 
-        JPanel panel = new JPanel(
-                new MigLayout("fillx", "[grow][350!]", "[]")
-        );
+        JPanel panel = new JPanel(new MigLayout("fillx, insets 0","[grow, fill]10[pref!]","[]"));
 
         panel.setOpaque(false);
 
@@ -118,14 +120,16 @@ public class AccountPanel extends JPanel {
     private JPanel createFormPanel() {
 
         JPanel panel = new JPanel(
-                new MigLayout("wrap 2, fillx", "[120!][grow]", "[]")
+                new MigLayout(
+                        "wrap 2, fillx, insets 15",
+                        "[120!][grow]",
+                        "[]10[]10[]10[]10[]20[]"
+                )
         );
 
         panel.setBackground(new Color(42, 42, 42));
 
-        panel.setBorder(
-                BorderFactory.createTitledBorder("Master Account")
-        );
+        panel.setBorder(BorderFactory.createTitledBorder("Master Account"));
 
         txtNama = new JTextField();
         txtUsername = new JTextField();
@@ -142,25 +146,29 @@ public class AccountPanel extends JPanel {
                 "Non Aktif"
         });
 
-        panel.add(new JLabel("Nama"));
-        panel.add(txtNama, "growx");
+        txtNama.setPreferredSize(new Dimension(200, 32));
+        txtUsername.setPreferredSize(new Dimension(200, 32));
+        txtPassword.setPreferredSize(new Dimension(200, 32));
 
-        panel.add(new JLabel("Username"));
-        panel.add(txtUsername, "growx");
+        panel.add(createLabel("Nama"));
+        panel.add(txtNama, "growx, wrap");
 
-        panel.add(new JLabel("Password"));
-        panel.add(txtPassword, "growx");
+        panel.add(createLabel("Username"));
+        panel.add(txtUsername, "growx, wrap");
 
-        panel.add(new JLabel("Role"));
-        panel.add(cbRole, "growx");
+        panel.add(createLabel("Password"));
+        panel.add(txtPassword, "growx, wrap");
 
-        panel.add(new JLabel("Status"));
-        panel.add(cbStatus, "growx");
+        panel.add(createLabel("Role"));
+        panel.add(cbRole, "growx, wrap");
 
-        JButton btnSave = new JButton("Simpan");
-        JButton btnUpdate = new JButton("Update");
-        JButton btnDelete = new JButton("Delete");
-        JButton btnClear = new JButton("Clear");
+        panel.add(createLabel("Status"));
+        panel.add(cbStatus, "growx, wrap");
+
+        JButton btnSave = createButton("Simpan", new Color(0, 120, 215));
+        JButton btnUpdate = createButton("Update", new Color(255, 140, 0));
+        JButton btnDelete = createButton("Delete", new Color(220, 53, 69));
+        JButton btnClear = createButton("Clear", new Color(0, 100, 0));
 
         btnSave.addActionListener(e -> saveAccount());
         btnUpdate.addActionListener(e -> updateAccount());
@@ -179,7 +187,7 @@ public class AccountPanel extends JPanel {
     private JPanel createSearchPanel() {
 
         JPanel panel = new JPanel(
-                new MigLayout("wrap 1, fill")
+                new MigLayout("wrap 1, fillx, insets 15")
         );
 
         panel.setBackground(new Color(42, 42, 42));
@@ -198,7 +206,7 @@ public class AccountPanel extends JPanel {
             }
         });
 
-        panel.add(new JLabel("Cari Account"));
+        panel.add(createLabel("Cari Account"));
         panel.add(txtSearch, "growx");
 
         return panel;
@@ -220,8 +228,17 @@ public class AccountPanel extends JPanel {
 
         table = new JTable(model);
 
-        table.setRowHeight(30);
-
+        table.setRowHeight(32);
+        table.getTableHeader().setReorderingAllowed(false);
+        table.setShowGrid(false);
+        table.setIntercellSpacing(new Dimension(0, 0));
+        table.setBackground(new Color(35, 35, 35));
+        table.setForeground(Color.WHITE);
+        table.getTableHeader().setBackground(new Color(45, 45, 45));
+        table.getTableHeader().setForeground(Color.WHITE);
+        table.setSelectionBackground(new Color(70, 70, 70));
+        table.setSelectionForeground(Color.WHITE);
+        
         table.setDefaultRenderer(
                 Object.class,
                 new DefaultTableCellRenderer() {
@@ -246,24 +263,72 @@ public class AccountPanel extends JPanel {
                                         column
                                 );
 
-                        compo.setBackground(
-                                row % 2 == 0
-                                        ? new Color(45, 45, 45)
-                                        : new Color(35, 35, 35)
-                        );
+                        if (!isSelected) {
+
+                            compo.setBackground(
+                                    row % 2 == 0
+                                            ? new Color(45, 45, 45)
+                                            : new Color(35, 35, 35)
+                            );
+                        }
 
                         compo.setForeground(Color.WHITE);
+
+                        String role =
+                                model.getValueAt(row, 3).toString();
+
+                        String status =
+                                model.getValueAt(row, 4).toString();
+
+                        if (column == 3) {
+
+                            if (role.equalsIgnoreCase("Admin")) {
+
+                                compo.setForeground(
+                                        new Color(0, 170, 255)
+                                );
+
+                            } else if (role.equalsIgnoreCase("Finance")) {
+
+                                compo.setForeground(
+                                        new Color(255, 200, 0)
+                                );
+
+                            } else {
+
+                                compo.setForeground(
+                                        new Color(0, 255, 140)
+                                );
+                            }
+                        }
+
+                        if (column == 4) {
+
+                            if (status.equalsIgnoreCase("Aktif")) {
+
+                                compo.setForeground(
+                                        new Color(0, 255, 140)
+                                );
+
+                            } else {
+
+                                compo.setForeground(
+                                        new Color(255, 90, 90)
+                                );
+                            }
+                        }
 
                         return compo;
                     }
                 }
         );
 
+        // TABLE CLICK
         table.getSelectionModel().addListSelectionListener(e -> {
 
             int row = table.getSelectedRow();
 
-            if(row >= 0) {
+            if (row >= 0) {
 
                 selectedId = Integer.parseInt(
                         model.getValueAt(row, 0).toString()
@@ -290,22 +355,52 @@ public class AccountPanel extends JPanel {
         return new JScrollPane(table);
     }
 
+    // CREATE LABEL
+    private JLabel createLabel(String text) {
+
+        JLabel label = new JLabel(text);
+
+        label.setForeground(Color.WHITE);
+
+        return label;
+    }
+
+    // CREATE BUTTON
+    private JButton createButton(String text, Color color) {
+
+        JButton button = new JButton(text);
+
+        button.setBackground(color);
+
+        button.setForeground(Color.WHITE);
+
+        button.setFocusPainted(false);
+
+        button.setBorderPainted(false);
+
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        return button;
+    }
+
     // SAVE
     private void saveAccount() {
 
-        try(Connection conn = DBHelper.connect()) {
+        User account = new User();
 
-            PreparedStatement ps = conn.prepareStatement(
-                    "INSERT INTO accounts(name, username, password, role, status) VALUES (?, ?, ?, ?, ?)"
-            );
+        account.setName(txtNama.getText());
+        account.setUsername(txtUsername.getText());
+        account.setPassword(
+                String.valueOf(txtPassword.getPassword())
+        );
+        account.setRole(
+                cbRole.getSelectedItem().toString()
+        );
+        account.setStatus(
+                cbStatus.getSelectedItem().toString()
+        );
 
-            ps.setString(1, txtNama.getText());
-            ps.setString(2, txtUsername.getText());
-            ps.setString(3, String.valueOf(txtPassword.getPassword()));
-            ps.setString(4, cbRole.getSelectedItem().toString());
-            ps.setString(5, cbStatus.getSelectedItem().toString());
-
-            ps.executeUpdate();
+        if (accountDAO.insert(account)) {
 
             JOptionPane.showMessageDialog(this,
                     "Account berhasil disimpan");
@@ -314,20 +409,17 @@ public class AccountPanel extends JPanel {
             loadStatistic();
             clearForm();
 
-        } catch(Exception e) {
+        } else {
 
-            System.out.println(
-                    "Gagal menambahkan account " + e.getMessage()
-            );
-
-            e.printStackTrace();
+            JOptionPane.showMessageDialog(this,
+                    "Gagal menyimpan account");
         }
     }
 
     // UPDATE
     private void updateAccount() {
 
-        if(selectedId == -1) {
+        if (selectedId == -1) {
 
             JOptionPane.showMessageDialog(this,
                     "Pilih account terlebih dahulu!");
@@ -335,20 +427,23 @@ public class AccountPanel extends JPanel {
             return;
         }
 
-        try(Connection conn = DBHelper.connect()) {
+        User account = new User();
 
-            PreparedStatement ps = conn.prepareStatement(
-                    "UPDATE accounts SET name=?, username=?, password=?, role=?, status=? WHERE id=?"
-            );
+        account.setId(selectedId);
 
-            ps.setString(1, txtNama.getText());
-            ps.setString(2, txtUsername.getText());
-            ps.setString(3, String.valueOf(txtPassword.getPassword()));
-            ps.setString(4, cbRole.getSelectedItem().toString());
-            ps.setString(5, cbStatus.getSelectedItem().toString());
-            ps.setInt(6, selectedId);
+        account.setName(txtNama.getText());
+        account.setUsername(txtUsername.getText());
+        account.setPassword(
+                String.valueOf(txtPassword.getPassword())
+        );
+        account.setRole(
+                cbRole.getSelectedItem().toString()
+        );
+        account.setStatus(
+                cbStatus.getSelectedItem().toString()
+        );
 
-            ps.executeUpdate();
+        if (accountDAO.update(account)) {
 
             JOptionPane.showMessageDialog(this,
                     "Account berhasil diupdate");
@@ -357,20 +452,17 @@ public class AccountPanel extends JPanel {
             loadStatistic();
             clearForm();
 
-        } catch(Exception e) {
+        } else {
 
-            System.out.println(
-                    "Gagal Mengubah Account..! " + e.getMessage()
-            );
-
-            e.printStackTrace();
+            JOptionPane.showMessageDialog(this,
+                    "Gagal update account");
         }
     }
 
     // DELETE
     private void deleteAccount() {
 
-        if(selectedId == -1) {
+        if (selectedId == -1) {
 
             JOptionPane.showMessageDialog(this,
                     "Pilih account terlebih dahulu!");
@@ -378,30 +470,29 @@ public class AccountPanel extends JPanel {
             return;
         }
 
-        try(Connection conn = DBHelper.connect()) {
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Yakin ingin menghapus account?",
+                "Konfirmasi",
+                JOptionPane.YES_NO_OPTION
+        );
 
-            PreparedStatement ps = conn.prepareStatement(
-                    "DELETE FROM accounts WHERE id=?"
-            );
+        if (confirm == JOptionPane.YES_OPTION) {
 
-            ps.setInt(1, selectedId);
+            if (accountDAO.delete(selectedId)) {
 
-            ps.executeUpdate();
+                JOptionPane.showMessageDialog(this,
+                        "Account berhasil dihapus");
 
-            JOptionPane.showMessageDialog(this,
-                    "Account berhasil dihapus");
+                loadAccount();
+                loadStatistic();
+                clearForm();
 
-            loadAccount();
-            loadStatistic();
-            clearForm();
+            } else {
 
-        } catch(Exception e) {
-
-            System.out.println(
-                    "Gagal menghapus account " + e.getMessage()
-            );
-
-            e.printStackTrace();
+                JOptionPane.showMessageDialog(this,
+                        "Gagal menghapus account");
+            }
         }
     }
 
@@ -416,121 +507,75 @@ public class AccountPanel extends JPanel {
         cbStatus.setSelectedIndex(0);
 
         selectedId = -1;
+
+        table.clearSelection();
     }
 
     // LOAD ACCOUNT
     private void loadAccount() {
 
-        try(Connection conn = DBHelper.connect()) {
+        model.setRowCount(0);
 
-            model.setRowCount(0);
+        List<User> list = accountDAO.getAll();
 
-            ResultSet rs = conn.createStatement()
-                    .executeQuery("SELECT * FROM accounts");
+        for (User account : list) {
 
-            while(rs.next()) {
-
-                model.addRow(new Object[]{
-                        rs.getInt("id"),
-                        rs.getString("name"),
-                        rs.getString("username"),
-                        rs.getString("role"),
-                        rs.getString("status")
-                });
-            }
-
-        } catch(Exception e) {
-
-            System.out.println(
-                    "Gagal meload Account..! " + e.getMessage()
-            );
-
-            e.printStackTrace();
+            model.addRow(new Object[]{
+                    account.getId(),
+                    account.getName(),
+                    account.getUsername(),
+                    account.getRole(),
+                    account.getStatus()
+            });
         }
     }
 
     // SEARCH
     private void searchAccount() {
 
-        try(Connection conn = DBHelper.connect()) {
+        model.setRowCount(0);
 
-            model.setRowCount(0);
+        List<User> list =
+                accountDAO.search(txtSearch.getText());
 
-            PreparedStatement ps = conn.prepareStatement(
-                    "SELECT * FROM accounts WHERE name LIKE ?"
-            );
+        for (User account : list) {
 
-            ps.setString(1,
-                    "%" + txtSearch.getText() + "%"
-            );
-
-            ResultSet rs = ps.executeQuery();
-
-            while(rs.next()) {
-
-                model.addRow(new Object[]{
-                        rs.getInt("id"),
-                        rs.getString("name"),
-                        rs.getString("username"),
-                        rs.getString("role"),
-                        rs.getString("status")
-                });
-            }
-
-        } catch(Exception e) {
-
-            System.out.println(
-                    "Gagal mencari account " + e.getMessage()
-            );
-
-            e.printStackTrace();
+            model.addRow(new Object[]{
+                    account.getId(),
+                    account.getName(),
+                    account.getUsername(),
+                    account.getRole(),
+                    account.getStatus()
+            });
         }
     }
 
     // STATISTIC
     private void loadStatistic() {
 
-        try(Connection conn = DBHelper.connect()) {
+        List<User> list = accountDAO.getAll();
 
-            ResultSet rsTotal = conn.createStatement()
-                    .executeQuery(
-                            "SELECT COUNT(*) as total FROM accounts"
-                    );
+        int total = list.size();
+        int aktif = 0;
+        int admin = 0;
 
-            if(rsTotal.next()) {
+        for (User account : list) {
 
-                labelTotal.setText(
-                        rsTotal.getString("total")
-                );
+            if (account.getStatus()
+                    .equalsIgnoreCase("Aktif")) {
+
+                aktif++;
             }
 
-            ResultSet rsAktif = conn.createStatement()
-                    .executeQuery(
-                            "SELECT COUNT(*) as total FROM accounts WHERE status='Aktif'"
-                    );
+            if (account.getRole()
+                    .equalsIgnoreCase("Admin")) {
 
-            if(rsAktif.next()) {
-
-                labelAktif.setText(
-                        rsAktif.getString("total")
-                );
+                admin++;
             }
-
-            ResultSet rsAdmin = conn.createStatement()
-                    .executeQuery(
-                            "SELECT COUNT(*) as total FROM accounts WHERE role='Admin'"
-                    );
-
-            if(rsAdmin.next()) {
-
-                labelAdmin.setText(
-                        rsAdmin.getString("total")
-                );
-            }
-
-        } catch(Exception e) {
-
-            e.printStackTrace();
         }
+
+        labelTotal.setText(String.valueOf(total));
+        labelAktif.setText(String.valueOf(aktif));
+        labelAdmin.setText(String.valueOf(admin));
     }
 }
